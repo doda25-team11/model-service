@@ -19,13 +19,12 @@ ENV PATH="/venv/bin:$PATH"
 COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Second stage: Train the classifier model
-FROM --platform=$BUILDPLATFORM python:3.12.9 AS train
+# Second stage: runtime image
+FROM --platform=$BUILDPLATFORM python:3.12.9 AS runtime
 
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
 RUN echo "Building on $BUILDPLATFORM for $TARGETPLATFORM"
-
 
 WORKDIR /app
 
@@ -33,17 +32,8 @@ WORKDIR /app
 COPY --from=deps-builder /venv /venv
 ENV PATH="/venv/bin:$PATH"
 
-# Run the training scripts
-RUN python /app/src/read_data.py \
-    && python /app/src/text_preprocessing.py \
-    && python /app/src/text_classification.py
-
-# Third stage: Serve the trained model
-FROM --platform=$BUILDPLATFORM python:3.12.9 AS runtime
-
-ARG TARGETPLATFORM
-ARG BUILDPLATFORM
-RUN echo "Building on $BUILDPLATFORM for $TARGETPLATFORM"
+# Bring in application code
+COPY src /app/src
 
 # Add model directory as a volume
 VOLUME ["/app/model"]
